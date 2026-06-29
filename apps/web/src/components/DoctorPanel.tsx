@@ -36,7 +36,11 @@ export default function DoctorPanel({ onMemoryFixed }: DoctorPanelProps = {}) {
 
   // Deterministic demo data seed
   useEffect(() => {
-    fetch((process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000") + '/api/demo/seed-conflict', { method: 'POST' })
+    const tenantKey = typeof window !== "undefined" ? (localStorage.getItem("memoryos_tenant_key") || "") : "";
+    fetch((process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000") + '/api/demo/seed-conflict', { 
+      method: 'POST',
+      headers: { "X-Tenant-Auth": tenantKey }
+    })
       .catch(err => console.error('Failed to seed demo data:', err));
   }, []);
 
@@ -44,7 +48,10 @@ export default function DoctorPanel({ onMemoryFixed }: DoctorPanelProps = {}) {
     if (!silent) setScanning(true);
     setError(null);
     try {
-      const res = await fetch((process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000") + "/api/graph/diagnostics");
+      const tenantKey = typeof window !== "undefined" ? (localStorage.getItem("memoryos_tenant_key") || "") : "";
+      const res = await fetch((process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000") + "/api/graph/diagnostics", {
+        headers: { "X-Tenant-Auth": tenantKey }
+      });
       const data = await res.json();
       if (!res.ok) {
         if (res.status === 503 && data.status === "busy") {
@@ -78,9 +85,13 @@ export default function DoctorPanel({ onMemoryFixed }: DoctorPanelProps = {}) {
     const timeoutId = setTimeout(() => controller.abort(), 5000);
     
     try {
+      const tenantKey = typeof window !== "undefined" ? (localStorage.getItem("memoryos_tenant_key") || "") : "";
       const res = await fetch((process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000") + "/api/graph/diagnostics/fix", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { 
+          "Content-Type": "application/json",
+          "X-Tenant-Auth": tenantKey
+        },
         body: JSON.stringify({ fix_type: "all" }),
         signal: controller.signal
       });

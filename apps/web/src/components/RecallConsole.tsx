@@ -25,6 +25,7 @@ export default function RecallConsole({ onRecallCompleted, datasetName }: Recall
   const [error, setError] = useState<string | null>(null);
   const [history, setHistory] = useState<RecallResult[]>([]);
   const [activeResultIndex, setActiveResultIndex] = useState<number | null>(null);
+  const [sessionId, setSessionId] = useState("");
 
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -34,13 +35,18 @@ export default function RecallConsole({ onRecallCompleted, datasetName }: Recall
     setError(null);
 
     try {
+      const tenantKey = typeof window !== "undefined" ? (localStorage.getItem("memoryos_tenant_key") || "") : "";
       const res = await fetch((process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000") + "/api/recall", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { 
+          "Content-Type": "application/json",
+          "X-Tenant-Auth": tenantKey
+        },
         body: JSON.stringify({
           query,
           query_type: searchType,
-          dataset_name: datasetName
+          dataset_name: datasetName,
+          session_id: sessionId || undefined
         })
       });
 
@@ -130,6 +136,20 @@ export default function RecallConsole({ onRecallCompleted, datasetName }: Recall
       <p className="text-slate-500 text-xs mb-4">
         Query the memory graph. Every answer includes source memories and the reasoning path traversed by Cognee.
       </p>
+
+      {/* Session ID Configuration (Universal) */}
+      <div className="mb-4 space-y-1">
+        <label className="text-[10px] text-slate-500 uppercase tracking-widest font-bold font-mono block">
+          Session ID (Optional)
+        </label>
+        <input
+          type="text"
+          placeholder="e.g. agent_session_42"
+          value={sessionId}
+          onChange={(e) => setSessionId(e.target.value)}
+          className="bg-slate-950/50 border border-slate-800 focus:border-slate-700 outline-none text-xs rounded-xl p-2.5 w-full font-mono text-slate-400"
+        />
+      </div>
 
       {/* Query Form */}
       <form onSubmit={handleSearch} className="flex gap-2 mb-5">

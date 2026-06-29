@@ -16,6 +16,7 @@ export default function SettingsConsole() {
   const [embeddingProvider, setEmbeddingProvider] = useState("openai");
   const [embeddingModel, setEmbeddingModel] = useState("text-embedding-3-large");
   const [geminiApiKey, setGeminiApiKey] = useState("");
+  const [tenantKey, setTenantKey] = useState("");
 
   // DB Info (Readonly for local safety)
   const [dbInfo, setDbInfo] = useState({
@@ -88,6 +89,7 @@ export default function SettingsConsole() {
     }
 
     try {
+      localStorage.setItem("memoryos_tenant_key", tenantKey);
       const res = await fetch((process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000") + "/api/settings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -108,6 +110,9 @@ export default function SettingsConsole() {
 
   useEffect(() => {
     fetchSettings();
+    if (typeof window !== "undefined") {
+      setTenantKey(localStorage.getItem("memoryos_tenant_key") || "");
+    }
   }, []);
 
   const getMissingKeyWarning = () => {
@@ -195,6 +200,17 @@ export default function SettingsConsole() {
                     placeholder="AIzaSy..."
                     value={geminiApiKey}
                     onChange={(e) => setGeminiApiKey(e.target.value)}
+                    className="bg-slate-950/50 border border-slate-800 focus:border-slate-700 outline-none text-xs rounded-xl p-3 w-full font-mono text-slate-400"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-[10px] text-slate-500 font-medium">Tenant API Key (X-Tenant-Auth)</label>
+                  <input
+                    type="password"
+                    placeholder="Enter Tenant Authorization Key..."
+                    value={tenantKey}
+                    onChange={(e) => setTenantKey(e.target.value)}
                     className="bg-slate-950/50 border border-slate-800 focus:border-slate-700 outline-none text-xs rounded-xl p-3 w-full font-mono text-slate-400"
                   />
                 </div>

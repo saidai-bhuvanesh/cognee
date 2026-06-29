@@ -46,15 +46,18 @@ class TextIngestRequest(BaseModel):
     text: str
     dataset_name: Optional[str] = "main_dataset"
     title: Optional[str] = "Raw Text Block"
+    session_id: Optional[str] = None
 
 class UrlIngestRequest(BaseModel):
     url: str
     dataset_name: Optional[str] = "main_dataset"
+    session_id: Optional[str] = None
 
 class RecallRequest(BaseModel):
     query: str
     query_type: Optional[str] = "GRAPH_COMPLETION"
     dataset_name: Optional[str] = "main_dataset"
+    session_id: Optional[str] = None
 
 class SettingsUpdateRequest(BaseModel):
     llm_provider: Optional[str] = None
@@ -141,7 +144,7 @@ def update_settings(req: SettingsUpdateRequest):
 @app.post("/api/ingest/text")
 async def ingest_text(req: TextIngestRequest, tenant: bool = Depends(verify_tenant_access)):
     try:
-        result = await remember_data(req.text, req.dataset_name)
+        result = await remember_data(req.text, req.dataset_name, req.session_id)
         return result
     except Exception as e:
         if "LLM_SERVICE_BUSY" in str(e):
@@ -152,6 +155,7 @@ async def ingest_text(req: TextIngestRequest, tenant: bool = Depends(verify_tena
 async def ingest_file(
     file: UploadFile = File(...),
     dataset_name: str = Form("main_dataset"),
+    session_id: Optional[str] = Form(None),
     tenant: bool = Depends(verify_tenant_access)
 ):
     try:
@@ -164,7 +168,7 @@ async def ingest_file(
         extracted_text = parse_file(file_path)
         
         # Feed to Cognee
-        result = await remember_data(extracted_text, dataset_name)
+        result = await remember_data(extracted_text, dataset_name, session_id = session_id)
         
         # Clean up local file
         os.remove(file_path)
@@ -179,7 +183,7 @@ async def ingest_url(req: UrlIngestRequest, tenant: bool = Depends(verify_tenant
         # Scrape
         extracted_text = await parse_url(req.url)
         # Feed to Cognee
-        result = await remember_data(extracted_text, req.dataset_name)
+        result = await remember_data(extracted_text, req.dataset_name, req.session_id)
         return result
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
@@ -187,7 +191,7 @@ async def ingest_url(req: UrlIngestRequest, tenant: bool = Depends(verify_tenant
 @app.post("/api/recall")
 async def recall_memory(req: RecallRequest):
     try:
-        results = await recall_data(req.query, req.query_type, req.dataset_name)
+        results = await recall_data(req.query, req.query_type, req.dataset_name, req.session_id)
         return {"results": results}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))

@@ -99,7 +99,10 @@ export default function Home() {
         url += `?timestamp=${encodeURIComponent(timeTravelTimestamp)}`;
       }
       
-      const res = await fetch(url);
+      const tenantKey = typeof window !== "undefined" ? (localStorage.getItem("memoryos_tenant_key") || "") : "";
+      const res = await fetch(url, {
+        headers: { "X-Tenant-Auth": tenantKey }
+      });
       if (!res.ok) throw new Error("API failed");
       
       const data = await res.json();
@@ -123,7 +126,10 @@ export default function Home() {
   // Fetch health stats
   const fetchHealthIndex = async () => {
     try {
-      const res = await fetch((process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000") + "/api/graph/diagnostics");
+      const tenantKey = typeof window !== "undefined" ? (localStorage.getItem("memoryos_tenant_key") || "") : "";
+      const res = await fetch((process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000") + "/api/graph/diagnostics", {
+        headers: { "X-Tenant-Auth": tenantKey }
+      });
       if (res.ok) {
         const data = await res.json();
         setHealthIndex(data.health_index);
@@ -152,8 +158,10 @@ export default function Home() {
   const handleClearMemory = async () => {
     if (!confirm("Are you sure you want to delete all memories? This wipes the Cognee database.")) return;
     try {
+      const tenantKey = typeof window !== "undefined" ? (localStorage.getItem("memoryos_tenant_key") || "") : "";
       const res = await fetch((process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000") + "/api/memory/clear?everything=true", {
-        method: "POST"
+        method: "POST",
+        headers: { "X-Tenant-Auth": tenantKey }
       });
       if (res.ok) {
         alert("All memories wiped successfully.");

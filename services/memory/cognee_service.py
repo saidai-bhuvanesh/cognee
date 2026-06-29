@@ -67,14 +67,15 @@ async def with_retry(func, *args, **kwargs):
             else:
                 raise e
 
-async def remember_data(data: str, dataset_name: str = "main_dataset") -> dict:
+async def remember_data(data: str, dataset_name: str = "main_dataset", session_id: str = None) -> dict:
     """Ingests data into Cognee, runs cognify, and logs the event."""
     configure_cognee()
     
     # We log the initiation
     start_event = log_event("IngestionStarted", f"Started ingestion for dataset: {dataset_name}", {
         "dataset_name": dataset_name,
-        "is_file": os.path.exists(data) if isinstance(data, str) and len(data) < 255 else False
+        "is_file": os.path.exists(data) if isinstance(data, str) and len(data) < 255 else False,
+        "session_id": session_id
     })
     
     try:
@@ -85,11 +86,8 @@ async def remember_data(data: str, dataset_name: str = "main_dataset") -> dict:
             is_file = True
             display_name = os.path.basename(data)
             
-        # Ingest and Cognify
-        # Cognee add
-        await with_retry(cognee.add, data, dataset_name = dataset_name)
-        # Cognee cognify
-        await with_retry(cognee.cognify)
+        # Ingest and Cognify using Cognee's v2 remember API
+        await with_retry(cognee.remember, data, dataset_name = dataset_name, session_id = session_id)
         
         # Log success event
         log_event("MemoryCreated", f"Successfully remembered {display_name} in {dataset_name}", {
@@ -108,7 +106,7 @@ async def remember_data(data: str, dataset_name: str = "main_dataset") -> dict:
         })
         raise e
 
-async def recall_data(query: str, query_type_str: str = "GRAPH_COMPLETION", dataset_name: str = "main_dataset") -> list:
+async def recall_data(query: str, query_type_str: str = "GRAPH_COMPLETION", dataset_name: str = "main_dataset", session_id: str = None) -> list:
     """Retrieves context from Cognee based on query and query type."""
     configure_cognee()
     
@@ -123,12 +121,13 @@ async def recall_data(query: str, query_type_str: str = "GRAPH_COMPLETION", data
     log_event("RecallTriggered", f"Query: \"{query}\" using {query_type_str}", {
         "query": query,
         "query_type": query_type_str,
-        "dataset_name": dataset_name
+        "dataset_name": dataset_name,
+        "session_id": session_id
     })
     
     try:
         # Search Cognee
-        results = await with_retry(cognee.search, query, query_type = search_type)
+        results = await with_retry(cognee.recall, query, query_type = search_type, session_id = session_id)
         
         # Format results to return
         formatted_results = []

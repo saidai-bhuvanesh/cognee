@@ -16,6 +16,7 @@ export default function IngestionConsole({ onIngestionSuccess, datasetName }: In
   const [textTitle, setTextTitle] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [url, setUrl] = useState("");
+  const [sessionId, setSessionId] = useState("");
 
   // States
   const [loading, setLoading] = useState(false);
@@ -35,13 +36,18 @@ export default function IngestionConsole({ onIngestionSuccess, datasetName }: In
     resetMessages();
     
     try {
+      const tenantKey = typeof window !== "undefined" ? (localStorage.getItem("memoryos_tenant_key") || "") : "";
       const res = await fetch((process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000") + "/api/ingest/text", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { 
+          "Content-Type": "application/json",
+          "X-Tenant-Auth": tenantKey
+        },
         body: JSON.stringify({
           text,
           dataset_name: datasetName,
-          title: textTitle || "Raw Text Block"
+          title: textTitle || "Raw Text Block",
+          session_id: sessionId || undefined
         })
       });
       
@@ -69,10 +75,17 @@ export default function IngestionConsole({ onIngestionSuccess, datasetName }: In
     const formData = new FormData();
     formData.append("file", file);
     formData.append("dataset_name", datasetName);
+    if (sessionId) {
+      formData.append("session_id", sessionId);
+    }
 
     try {
+      const tenantKey = typeof window !== "undefined" ? (localStorage.getItem("memoryos_tenant_key") || "") : "";
       const res = await fetch((process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000") + "/api/ingest/file", {
         method: "POST",
+        headers: {
+          "X-Tenant-Auth": tenantKey
+        },
         body: formData
       });
 
@@ -97,12 +110,17 @@ export default function IngestionConsole({ onIngestionSuccess, datasetName }: In
     resetMessages();
 
     try {
+      const tenantKey = typeof window !== "undefined" ? (localStorage.getItem("memoryos_tenant_key") || "") : "";
       const res = await fetch((process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000") + "/api/ingest/url", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { 
+          "Content-Type": "application/json",
+          "X-Tenant-Auth": tenantKey
+        },
         body: JSON.stringify({
           url,
-          dataset_name: datasetName
+          dataset_name: datasetName,
+          session_id: sessionId || undefined
         })
       });
 
@@ -163,6 +181,20 @@ export default function IngestionConsole({ onIngestionSuccess, datasetName }: In
         </button>
       </div>
 
+      {/* Session ID Configuration (Universal) */}
+      <div className="mb-4 space-y-1">
+        <label className="text-[10px] text-slate-500 uppercase tracking-widest font-bold font-mono block">
+          Session ID (Optional)
+        </label>
+        <input
+          type="text"
+          placeholder="e.g. agent_session_42"
+          value={sessionId}
+          onChange={(e) => setSessionId(e.target.value)}
+          className="bg-slate-950/50 border border-slate-800 focus:border-slate-700 outline-none text-xs rounded-xl p-2.5 w-full font-mono text-slate-400"
+        />
+      </div>
+
       {/* Forms Area */}
       <div className="flex-1">
         {/* Tab 1: Text */}
@@ -182,6 +214,16 @@ export default function IngestionConsole({ onIngestionSuccess, datasetName }: In
               onChange={(e) => setText(e.target.value)}
               className="bg-slate-950/50 border border-slate-800 focus:border-slate-700 outline-none text-xs rounded-xl p-3 w-full flex-1 min-h-[160px] resize-none leading-relaxed font-sans"
             />
+            <div className="flex items-center justify-between text-[9px] text-slate-500 font-mono px-1">
+              <span>Characters: {text.length}</span>
+              <span>Est. Tokens: {Math.ceil(text.length / 4)}</span>
+            </div>
+            {Math.ceil(text.length / 4) > 1500 && (
+              <div className="p-2.5 bg-yellow-500/10 border border-yellow-500/20 text-yellow-500 text-[10px] rounded-xl flex items-start gap-1.5 leading-relaxed">
+                <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                <span>Large payload. Ingestion might run a retry sleep sequence to manage Groq/Gemini free-tier token limits.</span>
+              </div>
+            )}
             <button
               type="submit"
               disabled={loading}
