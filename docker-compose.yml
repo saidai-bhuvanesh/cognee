@@ -1,0 +1,79 @@
+version: '3.8'
+
+services:
+  # The FastAPI Backend
+  api:
+    build: 
+      context: .
+      dockerfile: ./apps/api/Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      - LLM_PROVIDER=groq
+      - LLM_MODEL=groq/llama-3.1-8b-instant
+      - RELATIONAL_DATABASE=postgresql
+      - VECTOR_DATABASE=qdrant
+      - GRAPH_DATABASE=networkx
+      - POSTGRES_URL=postgresql://postgres:postgres@db:5432/memoryos
+      - QDRANT_URL=http://qdrant:6333
+      - REDIS_URL=redis://redis:6379/0
+    depends_on:
+      - db
+      - qdrant
+      - redis
+    networks:
+      - memoryos-net
+
+  # The Next.js Frontend
+  web:
+    build:
+      context: .
+      dockerfile: ./apps/web/Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      - NEXT_PUBLIC_API_URL=http://localhost:8000
+    depends_on:
+      - api
+    networks:
+      - memoryos-net
+
+  # Production Relational Store (Replaces SQLite)
+  db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: memoryos
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - memoryos-net
+
+  # Production Vector Store (Replaces LanceDB)
+  qdrant:
+    image: qdrant/qdrant:latest
+    ports:
+      - "6333:6333"
+    volumes:
+      - qdrant_data:/qdrant/storage
+    networks:
+      - memoryos-net
+
+  # Async Task Broker (For Celery/Background Tasks)
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    networks:
+      - memoryos-net
+
+volumes:
+  postgres_data:
+  qdrant_data:
+
+networks:
+  memoryos-net:
+    driver: bridge
