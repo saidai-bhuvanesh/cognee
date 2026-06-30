@@ -29,3 +29,13 @@ This document serves as our open-source issue registry to track critical hackath
 * **Reviewer:** Lead Designer
 * **Description:** Ingesting large blocks of text can silently exceed Groq's TPM limits and trigger long retries, making the app feel like it has crashed. Add a live token size estimator (character count / 4) below the text input area and display a warning banner if it exceeds 1,500 tokens to notify users of rate limit retries.
 
+---
+
+### 🔵 Issue #104: Unified Runtime Health Dashboard for Memory Pipeline Monitoring
+* **Type:** `enhancement` | `observability` | `medium`
+* **Status:** `CLOSED (Resolved by Commit d91a26b)`
+* **Assignee/Owner:** Lead Developer
+* **Reviewer:** Principal Architect
+* **Description:** Cognee lacks a centralized dashboard showing connections, provider status, datasets, and operational statistics (nodes, edges, last recall/improve timestamps). We need to build a backend REST endpoint `/api/health/runtime` aggregating all telemetry details, and a responsive frontend dashboard tab displaying standard GUI indicators, a CLI simulated output table, and a raw JSON explorer.
+
+

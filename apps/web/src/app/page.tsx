@@ -14,7 +14,8 @@ import {
   AlertTriangle,
   RefreshCw,
   Menu,
-  X
+  X,
+  HeartPulse
 } from "lucide-react";
 
 import GalaxyVisualizer from "../components/GalaxyVisualizer";
@@ -25,6 +26,7 @@ import DoctorPanel from "../components/DoctorPanel";
 import AgentWorkspace from "../components/AgentWorkspace";
 import TimelineConsole from "../components/TimelineConsole";
 import SettingsConsole from "../components/SettingsConsole";
+import HealthDashboard from "../components/HealthDashboard";
 
 interface Node {
   id: string;
@@ -49,7 +51,7 @@ interface GraphMetrics {
 }
 
 export default function Home() {
-  const [activeTab, setActiveTab] = useState<"galaxy" | "ingest" | "recall" | "doctor" | "agents" | "settings">("galaxy");
+  const [activeTab, setActiveTab] = useState<"galaxy" | "ingest" | "recall" | "doctor" | "agents" | "settings" | "health">("galaxy");
   
   // Graph States
   const [nodes, setNodes] = useState<Node[]>([]);
@@ -268,6 +270,17 @@ export default function Home() {
             >
               <Users className="w-4 h-4 text-amber-400" />
               Agent Collaboration
+            </button>
+            <button
+              onClick={() => { setActiveTab("health"); setIsSidebarOpen(false); }}
+              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition ${
+                activeTab === "health"
+                  ? "bg-slate-900 text-white shadow shadow-black/35 border border-slate-800/80"
+                  : "text-slate-400 hover:text-slate-200 hover:bg-slate-900/30"
+              }`}
+            >
+              <HeartPulse className="w-4 h-4 text-rose-500" />
+              Runtime Health
             </button>
             <button
               onClick={() => { setActiveTab("settings"); setIsSidebarOpen(false); }}
@@ -490,6 +503,12 @@ export default function Home() {
           {activeTab === "agents" && (
             <div className="max-w-5xl mx-auto h-full">
               <AgentWorkspace onAgentStepExecuted={setActivePathNodes} />
+            </div>
+          )}
+
+          {activeTab === "health" && (
+            <div className="max-w-4xl mx-auto h-full">
+              <HealthDashboard />
             </div>
           )}
 
